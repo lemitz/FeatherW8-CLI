@@ -82,12 +82,30 @@ jobs:
             '{0,12:N0} bytes  {1}' -f (Get-Item $file).Length, $name
           }
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: FeatherW8-${{ steps.version.outputs.version }}-${{ github.run_number }}
           path: dist/*
           if-no-files-found: error
           retention-days: 30
+
+  verify-artifact:
+    # Validate the same transfer used by tag releases, without publishing anything.
+    if: github.event_name == 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Verify the three downloaded release assets
+        run: |
+          test -s dist/FeatherW8-Setup-win-x64.exe
+          test -s dist/FeatherW8-Portable-win-x64.zip
+          test -s dist/FeatherW8-Portable-small-requires-dotnet10-win-x64.zip
+          unzip -tq dist/FeatherW8-Portable-win-x64.zip
+          unzip -tq dist/FeatherW8-Portable-small-requires-dotnet10-win-x64.zip
 
   release:
     if: startsWith(github.ref, 'refs/tags/v')
@@ -96,7 +114,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           path: dist
           merge-multiple: true
